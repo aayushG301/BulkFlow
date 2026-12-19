@@ -1,0 +1,33 @@
+{
+  "name": "bulkflow",
+  "private": true,
+  "version": "2.0.0",
+  "workspaces": [
+    "apps/backend",
+    "apps/frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,worker,web -c blue,yellow,green \"npm:dev:api\" \"npm:dev:worker\" \"npm:dev:web\"",
+    "dev:api": "npm run dev -w backend",
+    "dev:worker": "npm run dev:worker -w backend",
+    "dev:web": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "test": "npm test -w backend",
+    "bench": "npm run bench -w backend",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "dev:lite": "concurrently -k -n api,worker -c blue,yellow \"npm:dev:api\" \"npm:dev:worker\"",
+    "start": "concurrently -k -n api,worker -c blue,yellow \"npm:start:api\" \"npm:start:worker\"",
+    "start:api": "npm run start -w backend",
+    "start:worker": "npm run start:worker -w backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "nodemon": "^3.1.14"
+  },
+  "overrides": {
+    "rolldown": "1.2.11",
+    "@tailwindcss/oxide": "4.3.3",
+    "lightningcss": "1.33.0"
+  }
+}

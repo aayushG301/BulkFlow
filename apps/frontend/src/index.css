@@ -1,151 +1,96 @@
 @import 'tailwindcss';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/700.css';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/500.css';
-@import '@fontsource/jetbrains-mono/600.css';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/figtree';
 
-/*
-  Design tokens
-  -------------
-  BulkFlow reads as an operator's console for a data pipeline, not a
-  marketing site: near-black surfaces, a single cyan signal color for
-  anything "live" or actionable, and desaturated status colors so a
-  screen full of jobs stays scannable instead of noisy.
-*/
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+/* Daylight console: cool paper canvas, ink-navy type, ultramarine for "flow", amber for "live". */
+:root {
+  --canvas: #eceff4;
+  --surface: #ffffff;
+  --sunken: #f3f5f9;
+  --ink: #0f1b2d;
+  --muted: #5a6879;
+  --faint: #8794a6;
+  --line: #d9dfe8;
+  --flow: #3347e8;
+  --flow-soft: #e6e9fd;
+  --live: #f59e0b;
+  --good: #0b9a6a;
+  --good-soft: #dcf4ea;
+  --warn: #b7791f;
+  --warn-soft: #fbefd5;
+  --bad: #d63452;
+  --bad-soft: #fde4e8;
+  --idle-soft: #e6eaf1;
+  --deck: #0f1b2d;
+}
+[data-theme='dark'] {
+  --canvas: #0a101c;
+  --surface: #121b2c;
+  --sunken: #0e1626;
+  --ink: #e8edf6;
+  --muted: #9aa8bc;
+  --faint: #6b7a90;
+  --line: #223049;
+  --flow: #7b8cff;
+  --flow-soft: #1c2548;
+  --good: #34d399;
+  --good-soft: #0f2d26;
+  --warn: #fbbf24;
+  --warn-soft: #33270e;
+  --bad: #fb7185;
+  --bad-soft: #36151d;
+  --idle-soft: #1b2639;
+  --deck: #060b15;
+}
 
-  --color-base: #0a0e14;
-  --color-base-raised: #0d1219;
-  --color-surface: #10141c;
-  --color-surface-hover: #161b25;
-  --color-surface-active: #1a212e;
-
-  --color-border: #1e2530;
-  --color-border-strong: #2a3441;
-
-  --color-ink: #e7eaf0;
-  --color-ink-muted: #8b96a5;
-  --color-ink-faint: #5b6472;
-
-  --color-accent: #22d3ee;
-  --color-accent-strong: #06b6d4;
-  --color-accent-soft: #0d2b32;
-
-  --color-status-processing: #38bdf8;
-  --color-status-processing-soft: #0d2536;
-
-  --color-status-queued: #94a3b8;
-  --color-status-queued-soft: #191f28;
-
-  --color-status-completed: #34d399;
-  --color-status-completed-soft: #0c2820;
-
-  --color-status-warning: #fbbf24;
-  --color-status-warning-soft: #2a2210;
-
-  --color-status-failed: #f87171;
-  --color-status-failed-soft: #2c1518;
-
-  --color-status-cancelled: #64748b;
-  --color-status-cancelled-soft: #161b25;
-
-  --shadow-panel: 0 8px 24px -8px rgb(0 0 0 / 0.5);
+@theme inline {
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-flow: var(--flow);
+  --color-flow-soft: var(--flow-soft);
+  --color-live: var(--live);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-idle-soft: var(--idle-soft);
+  --color-deck: var(--deck);
 }
 
 @layer base {
-  * {
-    border-color: var(--color-border);
-  }
-
-  html {
-    color-scheme: dark;
-  }
-
-  body {
-    background-color: var(--color-base);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
-
-  ::selection {
-    background-color: var(--color-accent);
-    color: #04141a;
-  }
-
-  /* Thin, dark scrollbars everywhere - a visible default scrollbar
-     breaks the console aesthetic more than almost anything else. */
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-border-strong) transparent;
-  }
-
-  *::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  *::-webkit-scrollbar-thumb {
-    background-color: var(--color-border-strong);
-    border-radius: 9999px;
-  }
-
-  *::-webkit-scrollbar-thumb:hover {
-    background-color: var(--color-ink-faint);
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
+  html { color-scheme: light; }
+  [data-theme='dark'] { color-scheme: dark; }
+  body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -0.02em; }
+  :focus-visible { outline: 2px solid var(--flow); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--flow); color: #fff; }
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .num { font-variant-numeric: tabular-nums; }
 }
 
-@layer utilities {
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
+/* The one signature element: a belt of moving stripes inside the progress track */
+@keyframes belt { to { background-position: 28px 0; } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 55%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-  .scrollbar-none {
-    scrollbar-width: none;
-  }
-
-  .scrollbar-none::-webkit-scrollbar {
-    display: none;
-  }
+.belt {
+  background-color: var(--flow);
+  background-image: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.22) 0 7px, transparent 7px 14px);
+  background-size: 28px 100%;
 }
+.belt.running { animation: belt 0.9s linear infinite; }
+.live-dot { width: 8px; height: 8px; border-radius: 99px; background: var(--live); animation: pulse-ring 1.4s ease-out infinite; }
+.feed-row { animation: rise 0.25s ease-out both; }
 
-@keyframes pulse-dot {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
-
-.animate-pulse-dot {
-  animation: pulse-dot 1.8s ease-in-out infinite;
+@media (prefers-reduced-motion: reduce) {
+  .belt.running, .live-dot, .feed-row { animation: none; }
 }

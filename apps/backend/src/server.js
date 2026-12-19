@@ -1,29 +1,25 @@
-const dns = require("dns");
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
+const http = require('http');
+const mongoose = require('mongoose');
+const cfg = require('./config');
+const app = require('./app');
+const connect = require('./db');
+const { attach } = require('./realtime');
+const { closeQueues } = require('./queue');
 
-require("dotenv").config();
+(async () => {
+  await connect();
+  const server = http.createServer(app);
+  const io = attach(server);
+  server.listen(cfg.PORT, () => console.log(`BulkFlow API ready on http://localhost:${cfg.PORT}`));
 
-const http = require("http");
-const env = require("./config/env");
-const app = require("./app/app");
-const connectDB = require("./config/db");
-const { initializeSocket } = require("./socket");
-
-const startServer = async () => {
-  try {
-    await connectDB();
-
-    const server = http.createServer(app);
-
-    initializeSocket(server);
-
-    server.listen(env.PORT, () => {
-      console.log(`🚀 BulkFlow API running on port ${env.PORT}`);
-    });
-  } catch (error) {
-    console.error("❌ Server startup failed:", error);
-    process.exit(1);
-  }
-};
-
-startServer();
+  const stop = async () => {
+    server.close();
+    await Promise.allSettled([io.close_all(), closeQueues(), mongoose.disconnect()]);
+    process.exit(0);
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+})().catch((e) => {
+  console.error('Startup failed:', e.message);
+  process.exit(1);
+});

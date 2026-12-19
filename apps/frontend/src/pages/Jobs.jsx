@@ -1,104 +1,46 @@
 import { useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { FileUp, Search } from 'lucide-react'
+import { api } from '../lib/api'
+import { onJobEvent, useConnection } from '../lib/realtime'
+import { cx } from '../lib/format'
+import { Button, Empty, ErrorBox, Heading, Page, Pager, Panel, Spinner, useAsync, useDebounced } from '../components/ui'
+import JobTable from '../components/JobTable'
 
-import { useJobs } from '@/hooks/useJobs'
-import { useToast } from '@/context/ToastContext'
-import { JobTable } from '@/components/jobs/JobTable'
-import { JobFilters } from '@/components/jobs/JobFilters'
-import { Pagination } from '@/components/ui/Pagination'
-import { jobApi } from '@/services/job.api'
-import { exportApi } from '@/services/export.api'
-import { JOB_STATUS_FILTERS } from '@/constants/job.constants'
-import { getErrorMessage } from '@/utils/getErrorMessage'
+const FILTERS = [['', 'All'], ['processing', 'Processing'], ['queued', 'Queued'], ['completed', 'Completed'], ['completed_with_errors', 'With errors'], ['failed', 'Failed'], ['cancelled', 'Cancelled']]
 
-export function Jobs() {
-  const { setPageHeader } = useOutletContext()
+export default function Jobs() {
+  const { epoch } = useConnection()
   const [status, setStatus] = useState('')
-  const [counts, setCounts] = useState({})
-  const toast = useToast()
-
-  const { jobs, pagination, page, setPage, isLoading, error, refetch, cancelJob, retryJob, deleteJob } =
-    useJobs({ status })
-
-  useEffect(() => {
-    setPageHeader({ breadcrumb: [{ label: 'Jobs' }] })
-  }, [setPageHeader])
-
-  // Lightweight per-status counts (pageSize 1, so only pagination.total
-  // is used) so the filter tabs can show real numbers like the
-  // reference design, without a dedicated backend aggregate endpoint.
-  useEffect(() => {
-    let cancelled = false
-
-    const loadCounts = async () => {
-      const results = await Promise.all(
-        JOB_STATUS_FILTERS.map((filter) =>
-          jobApi
-            .list({ page: 1, pageSize: 1, status: filter.value })
-            .then((response) => [filter.value, response.data.data.pagination.total])
-            .catch(() => [filter.value, undefined]),
-        ),
-      )
-
-      if (!cancelled) setCounts(Object.fromEntries(results))
-    }
-
-    loadCounts()
-    return () => {
-      cancelled = true
-    }
-  }, [jobs])
-
-  const handleExport = async (job) => {
-    try {
-      const response = await exportApi.create(job._id)
-      toast.success('Export started - check the job details page shortly.')
-      return response
-    } catch (exportError) {
-      toast.error(getErrorMessage(exportError, 'Could not start the export.'))
-    }
-  }
-
-  const withErrorHandling = (action, successMessage) => async (job) => {
-    try {
-      await action(job._id)
-      if (successMessage) toast.success(successMessage)
-    } catch (actionError) {
-      toast.error(getErrorMessage(actionError))
-    }
-  }
+  const [q, setQ] = useState('')
+  const [page, setPage] = useState(1)
+  const { data, error, loading, reload } = useAsync(() => api.jobs({ status: status || undefined, q: q || undefined, page, pageSize: 10 }), [status, q, page, epoch])
+  const refresh = useDebounced(reload, 400)
+  // Rows update themselves from the live stream; only membership changes need a refetch
+  useEffect(() => onJobEvent((u, prev) => (u.deleted || !prev || u.status !== prev.status) && refresh()), [refresh])
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5 p-6">
-      <div>
-        <h1 className="text-xl font-bold text-ink">Processing Jobs</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Monitor, retry, and manage all background ingestion jobs.
-        </p>
-      </div>
-
-      <JobFilters activeStatus={status} onChange={setStatus} counts={counts} />
-
-      <JobTable
-        jobs={jobs}
-        isLoading={isLoading}
-        error={error}
-        onRetryLoad={refetch}
-        onCancel={withErrorHandling(cancelJob, 'Job cancelled.')}
-        onRetry={withErrorHandling(retryJob, 'Job queued for retry.')}
-        onDelete={withErrorHandling(deleteJob, 'Job deleted.')}
-        onExport={handleExport}
-      />
-
-      {pagination && (
-        <div className="flex items-center justify-between text-xs text-ink-muted">
-          <span>
-            Showing {jobs.length === 0 ? 0 : (page - 1) * pagination.limit + 1}–
-            {Math.min(page * pagination.limit, pagination.total)} of {pagination.total} jobs
-          </span>
-          <Pagination page={page} totalPages={pagination.totalPages} onPageChange={setPage} />
+    <Page>
+      <Heading title="Jobs" sub="Every upload becomes a job. Progress, speed and errors update live.">
+        <Link to="/upload"><Button variant="primary" icon={FileUp}>New upload</Button></Link>
+      </Heading>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {FILTERS.map(([v, l]) => (
+            <button key={v} onClick={() => (setStatus(v), setPage(1))} className={cx('rounded-full border px-3 py-1.5 text-sm transition', status === v ? 'border-flow bg-flow-soft font-medium text-flow' : 'border-line bg-surface text-muted hover:text-ink')}>{l}</button>
+          ))}
         </div>
+        <label className="relative ml-auto w-full sm:w-60">
+          <Search className="absolute top-2.5 left-3 size-4 text-faint" />
+          <input value={q} onChange={(e) => (setQ(e.target.value), setPage(1))} placeholder="Search by name" className="h-10 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-sm" />
+        </label>
+      </div>
+      {error && !data ? <ErrorBox error={error} onRetry={reload} /> : loading && !data ? <Spinner /> : (
+        <Panel>
+          {data.jobs.length ? <JobTable jobs={data.jobs} /> : <Empty icon={FileUp} title={status || q ? 'No jobs match' : 'No jobs yet'} hint={status || q ? 'Try a different filter.' : 'Upload a file to create your first job.'} />}
+          <Pager pagination={data.pagination} onPage={setPage} />
+        </Panel>
       )}
-    </div>
+    </Page>
   )
 }
