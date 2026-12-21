@@ -7,6 +7,10 @@ module.exports = async () => {
     serverSelectionTimeoutMS: 8000,
   });
   await Promise.all(
-    Object.values(mongoose.models).map((m) => m.init().catch(() => {})),
-  ); // build indexes up front
+    Object.values(mongoose.models).map((m) =>
+      m
+        .syncIndexes()
+        .catch((e) => console.error("[db] index sync:", e.message)),
+    ),
+  );
 };
